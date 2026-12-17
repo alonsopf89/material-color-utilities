@@ -108,12 +108,16 @@ NPM_CONFIG_USERCONFIG="${npmrc_path}" npm publish "${tarball}" \
 jq -n \
   --arg pkg "${pkg_name}" \
   --arg ver "${pkg_version}" \
-  '{
+  '(if ($pkg | test("^@[^/]+/[^/]+$"))
+    then ($pkg | split("/") | { namespace: .[0], name: .[1] })
+    else { namespace: "", name: $pkg }
+  end) as $p
+  | {
     publish_all: false,
     publishing_groups: [
-      {
+      (if $p.namespace != "" then { namespace: $p.namespace } else {} end) + {
         packages: [
-          { name: $pkg, version: $ver }
+          { name: $p.name, version: $ver }
         ]
       }
     ]
